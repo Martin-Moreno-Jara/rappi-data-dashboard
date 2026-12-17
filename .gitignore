@@ -46,3 +46,6 @@ context/**/*.zip
 .env*.local
 __MACOSX/
 !.env.example
+
+# Playwright MCP artifacts
+.playwright-mcp/
