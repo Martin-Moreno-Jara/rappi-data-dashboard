@@ -1,0 +1,38 @@
+{
+  "name": "rappi-data-dashboard",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "test": "vitest run",
+    "data": "tsx scripts/build-data.ts"
+  },
+  "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.123",
+    "@ai-sdk/google": "^4.0.143",
+    "@ai-sdk/openai": "^4.0.138",
+    "ai": "^7.1.10",
+    "echarts": "^6.1.0",
+    "echarts-for-react": "^3.1.0",
+    "next": "16.5.3",
+    "ollama-ai-provider-v2": "^4.1.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.3",
+    "tailwindcss": "4.3.3",
+    "tsx": "^4.23.16",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  }
+}
