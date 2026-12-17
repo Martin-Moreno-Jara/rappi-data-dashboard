@@ -11,6 +11,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { getDataset } from '@/lib/data/dataset'
 import { getSeries, type Bucket } from '@/lib/data/series'
 import type { Granularity, Metric } from '@/lib/data/types'
+import { useTimeFormat } from '@/lib/time-format-store'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { Breadcrumb } from './Breadcrumb'
 import { buildBarOption, initialWindow, VISIBLE_BARS, VISIBLE_BARS_COMPACT, windowLabel } from './chart-options'
@@ -38,6 +39,7 @@ const PER: Record<Granularity, string> = {
 export function MainChart() {
   const { state, dispatch } = useDashboard()
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
+  const [timeFormat] = useTimeFormat()
   const visible = useMediaQuery('(max-width: 639px)') ? VISIBLE_BARS_COMPACT : VISIBLE_BARS
   // Taken from onChartReady: React may create the chart more than once (StrictMode), so a ref would go stale.
   const [chart, setChart] = useState<ECharts | null>(null)
@@ -51,8 +53,8 @@ export function MainChart() {
     return i < 0 ? undefined : i
   }, [anchor, buckets])
   const option = useMemo(
-    () => ({ ...buildBarOption(buckets, query.metric, visible, centreOn), animation: !reducedMotion }),
-    [buckets, query.metric, visible, centreOn, reducedMotion],
+    () => ({ ...buildBarOption(buckets, query.metric, { visible, centreOn, timeFormat }), animation: !reducedMotion }),
+    [buckets, query.metric, visible, centreOn, timeFormat, reducedMotion],
   )
 
   const leaf = query.granularity === '10s'
@@ -107,7 +109,7 @@ export function MainChart() {
           <p className="text-sm text-slate">
             {subtitle}
             {shown &&
-              `. Mostrando ${windowLabel(buckets, Math.max(shown.startValue, 0), Math.min(shown.endValue, buckets.length - 1))}`}
+              `. Mostrando ${windowLabel(buckets, Math.max(shown.startValue, 0), Math.min(shown.endValue, buckets.length - 1), timeFormat)}`}
           </p>
         </div>
         <Breadcrumb />

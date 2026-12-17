@@ -69,6 +69,19 @@ describe('buildHeatmapOption', () => {
     expect(cells(one)).toHaveLength(6)
   })
 
+  it('labels the hour columns with am and pm when asked', () => {
+    const noon = buildHeatmapOption(hourly({ ...dayRange('2026-02-05', '2026-02-05'), hourFrom: 12, hourTo: 18 }), ['2026-02-05'], '12h')
+    expect(axis(noon, 'xAxis')).toEqual(['12pm', '1pm', '2pm', '3pm', '4pm', '5pm'])
+    const all = buildHeatmapOption(b, DAYS, '12h')
+    expect(axis(all, 'xAxis').slice(0, 2)).toEqual(['12am', '1am'])
+  })
+
+  it('shows the time in 12-hour in the cell tooltip', () => {
+    const tip = (buildHeatmapOption(b, DAYS, '12h').tooltip as unknown as { formatter: (p: { dataIndex: number }) => string }).formatter
+    const i = b.findIndex((x) => x.start === Date.parse('2026-02-06T16:00:00-05:00'))
+    expect(tip({ dataIndex: i })).toContain('4:01 pm')
+  })
+
   it('is empty when there are no buckets', () => {
     const empty = buildHeatmapOption([], [])
     expect(cells(empty)).toEqual([])

@@ -1,4 +1,5 @@
 import type { ChatAnswer } from '@/lib/chat/answer'
+import type { TimeFormat } from '@/lib/format'
 
 export type ChatMessage = {
   role: 'user' | 'assistant'
@@ -30,13 +31,16 @@ export function toRequest(messages: ChatMessage[]): { role: 'user' | 'assistant'
 }
 
 /** Asks the assistant. Rejects with a message that is fit to show to the person. */
-export async function ask(messages: ChatMessage[], fetchImpl: typeof fetch = fetch): Promise<ChatAnswer> {
+export async function ask(
+  messages: ChatMessage[],
+  { timeFormat = '24h', fetchImpl = fetch }: { timeFormat?: TimeFormat; fetchImpl?: typeof fetch } = {},
+): Promise<ChatAnswer> {
   let response: Response
   try {
     response = await fetchImpl('/api/chat', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ messages: toRequest(messages) }),
+      body: JSON.stringify({ messages: toRequest(messages), timeFormat }),
     })
   } catch {
     throw new Error(OFFLINE)

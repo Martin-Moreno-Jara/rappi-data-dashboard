@@ -1,7 +1,7 @@
 import type { EChartsOption } from 'echarts'
 import type { Bucket } from '@/lib/data/series'
 import { bogotaMs, bogotaParts } from '@/lib/data/time'
-import { formatBogota } from '@/lib/format'
+import { formatBogota, formatHourShort, type TimeFormat } from '@/lib/format'
 import { tooltipHtml } from './chart-options'
 import { INCOMPLETE_DECAL, INK, LINE, NO_DATA_DECAL, SLATE, TOOLTIP_BASE } from './chart-theme'
 
@@ -16,7 +16,7 @@ const NO_DATA_VALUE = -1
  * One cell per (day, hour). `buckets` must be hourly; cells keep the order of `buckets`, so the
  * index of a clicked cell is the index of its bucket.
  */
-export function buildHeatmapOption(buckets: Bucket[], days: string[]): EChartsOption {
+export function buildHeatmapOption(buckets: Bucket[], days: string[], timeFormat: TimeFormat = '24h'): EChartsOption {
   const hours = [...new Set(buckets.map((b) => bogotaParts(b.start).hour))].sort((a, b) => a - b)
   const max = buckets.reduce((m, b) => Math.max(m, b.value ?? 0), 0)
 
@@ -44,11 +44,11 @@ export function buildHeatmapOption(buckets: Bucket[], days: string[]): EChartsOp
     tooltip: {
       trigger: 'item',
       ...TOOLTIP_BASE,
-      formatter: (p: unknown) => tooltipHtml(buckets[(p as { dataIndex: number }).dataIndex], 'avg'),
+      formatter: (p: unknown) => tooltipHtml(buckets[(p as { dataIndex: number }).dataIndex], 'avg', timeFormat),
     },
     xAxis: {
       type: 'category',
-      data: hours.map((h) => String(h).padStart(2, '0')),
+      data: hours.map((h) => formatHourShort(h, timeFormat)),
       axisTick: { show: false },
       axisLine: { show: false },
       axisLabel: { color: SLATE, fontSize: 11 },

@@ -2,7 +2,7 @@ import type { EChartsOption } from 'echarts'
 import type { Bucket } from '@/lib/data/series'
 import { bogotaParts, DAY_MS } from '@/lib/data/time'
 import type { Metric } from '@/lib/data/types'
-import { formatAbbrev, formatBogota, formatPct } from '@/lib/format'
+import { formatAbbrev, formatBogota, formatPct, type TimeFormat } from '@/lib/format'
 import {
   CANVAS,
   CORAL,
@@ -22,19 +22,19 @@ export const VISIBLE_BARS_COMPACT = 12
 
 const spanOf = (b: Bucket) => b.end - b.start
 
-function bucketTitle(b: Bucket): string {
+function bucketTitle(b: Bucket, format: TimeFormat): string {
   const date = formatBogota(b.start, 'date')
   if (spanOf(b) >= DAY_MS) return date
-  if (spanOf(b) < 60_000) return `${date} ${formatBogota(b.start, 'timeSec')}`
-  return `${date} ${formatBogota(b.start, 'time')}–${formatBogota(b.end, 'time')}`
+  if (spanOf(b) < 60_000) return `${date} ${formatBogota(b.start, 'timeSec', format)}`
+  return `${date} ${formatBogota(b.start, 'time', format)}–${formatBogota(b.end, 'time', format)}`
 }
 
 /** Days show the date; shorter buckets show the time, with the date on the first bar of each day. */
-function axisLabels(buckets: Bucket[]): string[] {
+function axisLabels(buckets: Bucket[], format: TimeFormat): string[] {
   let previousDate = ''
   return buckets.map((b) => {
     if (spanOf(b) >= DAY_MS) return formatBogota(b.start, 'date')
-    const time = formatBogota(b.start, spanOf(b) < 60_000 ? 'timeSec' : 'time')
+    const time = formatBogota(b.start, spanOf(b) < 60_000 ? 'timeSec' : 'time', format)
     const { date } = bogotaParts(b.start)
     const label = date === previousDate ? time : `${time}\n${formatBogota(b.start, 'date')}`
     previousDate = date
@@ -42,15 +42,15 @@ function axisLabels(buckets: Bucket[]): string[] {
   })
 }
 
-export function tooltipHtml(b: Bucket, metric: Metric): string {
-  const title = `<div style="font-weight:600;margin-bottom:6px">${bucketTitle(b)}</div>`
+export function tooltipHtml(b: Bucket, metric: Metric, format: TimeFormat = '24h'): string {
+  const title = `<div style="font-weight:600;margin-bottom:6px">${bucketTitle(b, format)}</div>`
   if (b.count === 0) return `${title}<div style="color:${SLATE}">sin datos</div>`
 
   const row = (label: string, value: string) =>
     `<div style="display:flex;justify-content:space-between;gap:24px"><span style="color:${SLATE}">${label}</span><b style="font-variant-numeric:tabular-nums">${value}</b></div>`
   if (spanOf(b) <= 10_000) return `${title}${row('Tiendas visibles', formatAbbrev(b.peak))}`
   const rows = [
-    row('Pico',`${formatAbbrev(b.peak)}${b.peakAt === null ? '' : ` a las ${formatBogota(b.peakAt, 'time')}`}`),
+    row('Pico',`${formatAbbrev(b.peak)}${b.peakAt === null ? '' : ` a las ${formatBogota(b.peakAt, 'time', format)}`}`),
     row('Promedio', formatAbbrev(b.avg)),
     row('Mínimo', formatAbbrev(b.min)),
   ]
@@ -62,9 +62,9 @@ export function tooltipHtml(b: Bucket, metric: Metric): string {
 }
 
 /** "6 feb 15:44 a 6 feb 16:18": the first and last visible bars, so it is clear which days are on screen. */
-export function windowLabel(buckets: Bucket[], start: number, end: number): string {
+export function windowLabel(buckets: Bucket[], start: number, end: number, format: TimeFormat = '24h'): string {
   const stamp = (b: Bucket) =>
-    `${formatBogota(b.start, 'date')} ${formatBogota(b.start, spanOf(b) < 60_000 ? 'timeSec' : 'time')}`
+    `${formatBogota(b.start, 'date')} ${formatBogota(b.start, spanOf(b) < 60_000 ? 'timeSec' : 'time', format)}`
   return `${stamp(buckets[start])} a ${stamp(buckets[end])}`
 }
 
@@ -86,11 +86,18 @@ export function initialWindow(
   return { startValue, endValue: startValue + visible - 1 }
 }
 
+export interface BarOptions {
+  /** Bars on screen at once before it scrolls. */
+  visible?: number
+  /** Open the window centred on this bar instead of on the highest one. */
+  centreOn?: number
+  timeFormat?: TimeFormat
+}
+
 export function buildBarOption(
   buckets: Bucket[],
   metric: Metric,
-  visible = VISIBLE_BARS,
-  centreOn?: number,
+  { visible = VISIBLE_BARS, centreOn, timeFormat = '24h' }: BarOptions = {},
 ): EChartsOption {
   // An empty bucket gets a short hatched bar so the gap is visible; 5% of the tallest bar.
   const tallest = buckets.reduce((m, b) => Math.max(m, Math.abs(b.value ?? 0)), 0)
@@ -130,11 +137,11 @@ export function buildBarOption(
       trigger: 'axis',
       axisPointer: { type: 'shadow', shadowStyle: { color: 'rgba(255,68,31,0.06)' } },
       ...TOOLTIP_BASE,
-      formatter: (params: unknown) => tooltipHtml(buckets[(params as { dataIndex: number }[])[0].dataIndex], metric),
+      formatter: (params: unknown) => tooltipHtml(buckets[(params as { dataIndex: number }[])[0].dataIndex], metric, timeFormat),
     },
     xAxis: {
       type: 'category',
-      data: axisLabels(buckets),
+      data: axisLabels(buckets, timeFormat),
       axisTick: { show: false },
       axisLine: { lineStyle: { color: LINE } },
       axisLabel: { color: SLATE, fontSize: 12, lineHeight: 16 },

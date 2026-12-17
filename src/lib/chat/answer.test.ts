@@ -47,18 +47,15 @@ describe('answer', () => {
 
   it('reports each failure as it happens, even when a later provider saves the answer', async () => {
     const seen: [string, string][] = []
-    const r = await answer(
-      question,
-      [entry('gemini', failingModel('quota exceeded')), entry('anthropic', textModel('ok'))],
-      15_000,
-      (provider, message) => seen.push([provider, message]),
-    )
+    const r = await answer(question, [entry('gemini', failingModel('quota exceeded')), entry('anthropic', textModel('ok'))], {
+      onFailure: (provider, message) => seen.push([provider, message]),
+    })
     expect(r.provider).toBe('anthropic')
     expect(seen).toEqual([['gemini', 'quota exceeded']])
   })
 
   it('falls back when a provider does not answer in time', async () => {
-    const r = await answer(question, [entry('gemini', hangingModel()), entry('openai', textModel('ok'))], 50)
+    const r = await answer(question, [entry('gemini', hangingModel()), entry('openai', textModel('ok'))], { timeoutMs: 50 })
     expect(r.provider).toBe('openai')
   })
 
@@ -97,6 +94,15 @@ describe('answer', () => {
     expect(prompt[0].role).toBe('system')
     expect(JSON.stringify(prompt[0])).toContain('2026-02-01')
     expect(prompt.filter((m) => m.role === 'user')).toHaveLength(2)
+  })
+
+  it('tells the model which time format to write', async () => {
+    const model = textModel('ok')
+    await answer(question, [entry('gemini', model)], { timeFormat: '12h' })
+    expect(JSON.stringify(model.doGenerateCalls[0].prompt[0])).toContain('12-hour')
+    const plain = textModel('ok')
+    await answer(question, [entry('gemini', plain)])
+    expect(JSON.stringify(plain.doGenerateCalls[0].prompt[0])).not.toContain('12-hour')
   })
 
   it('runs the data tools the model asks for and records them in the trace', async () => {

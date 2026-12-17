@@ -11,6 +11,7 @@ import { getDataset } from '@/lib/data/dataset'
 import { getSeries } from '@/lib/data/series'
 import { bogotaParts, dayRange } from '@/lib/data/time'
 import { formatAbbrev } from '@/lib/format'
+import { useTimeFormat } from '@/lib/time-format-store'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { INCOMPLETE_DECAL_CSS, NO_DATA_DECAL_CSS } from './chart-theme'
 import { useDashboard } from './DashboardProvider'
@@ -21,6 +22,7 @@ echarts.use([HeatmapChart, GridComponent, TooltipComponent, VisualMapComponent, 
 export function Heatmap() {
   const { state, dispatch } = useDashboard()
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
+  const [timeFormat] = useTimeFormat()
   // Taken from onChartReady: React may create the chart more than once (StrictMode), so a ref would go stale.
   const [chart, setChart] = useState<ECharts | null>(null)
 
@@ -36,7 +38,10 @@ export function Heatmap() {
     [state.from, state.to, state.hourFrom, state.hourTo],
   )
   const days = useMemo(() => [...new Set(buckets.map((b) => bogotaParts(b.start).date))], [buckets])
-  const option = useMemo(() => ({ ...buildHeatmapOption(buckets, days), animation: !reducedMotion }), [buckets, days, reducedMotion])
+  const option = useMemo(
+    () => ({ ...buildHeatmapOption(buckets, days, timeFormat), animation: !reducedMotion }),
+    [buckets, days, timeFormat, reducedMotion],
+  )
   const max = buckets.reduce((m, b) => Math.max(m, b.value ?? 0), 0)
 
   // Clicking an hour with data opens it in the main chart, in 10-minute blocks.

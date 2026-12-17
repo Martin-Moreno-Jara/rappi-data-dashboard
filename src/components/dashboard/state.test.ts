@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { getDataset } from '@/lib/data/dataset'
 import { getSeries } from '@/lib/data/series'
 import { bogotaMs, dayRange } from '@/lib/data/time'
-import { activeQuery, initialState, reducer } from './state'
+import { activeQuery, crumbLabel, initialState, reducer } from './state'
 
 const ds = getDataset()
 const bucketAt = (s: typeof initialState, ms: number) => getSeries(ds, activeQuery(s)).find((b) => b.start === ms)!
@@ -26,13 +26,15 @@ describe('drill-down', () => {
 
   it('a day opens its hours', () => {
     expect(day.trail).toHaveLength(1)
-    expect(day.trail[0].label).toBe('5 feb')
+    expect(crumbLabel(day.trail[0], '24h')).toBe('5 feb')
     expect(activeQuery(day)).toMatchObject({ start: feb5, end: feb5 + 86_400_000, granularity: '1h' })
   })
 
   it('an hour opens its 10-minute blocks, then the 10-second readings', () => {
     const hour = reducer(day, { type: 'drill', bucket: bucketAt(day, bogotaMs('2026-02-05', 17)) })
-    expect(hour.trail.map((c) => c.label)).toEqual(['5 feb', '17:00'])
+    expect(hour.trail.map((c) => crumbLabel(c, '24h'))).toEqual(['5 feb', '17:00'])
+    // the label is written when it is drawn, so changing the time format rewrites it
+    expect(hour.trail.map((c) => crumbLabel(c, '12h'))).toEqual(['5 feb', '5:00 pm'])
     expect(activeQuery(hour).granularity).toBe('10m')
 
     const block = reducer(hour, { type: 'drill', bucket: bucketAt(hour, bogotaMs('2026-02-05', 17)) })
@@ -86,7 +88,8 @@ describe('focus (used by the heatmap and the incident list)', () => {
     const s = reducer(initialState, { type: 'focus', start, end, granularity: '10s' })
     expect(activeQuery(s)).toMatchObject({ start, end, granularity: '10s' })
     expect(s.trail).toHaveLength(1)
-    expect(s.trail[0].label).toBe('10 feb 15:15')
+    expect(crumbLabel(s.trail[0], '24h')).toBe('10 feb 15:15')
+    expect(crumbLabel(s.trail[0], '12h')).toBe('10 feb 3:15 pm')
   })
 
   it('can remember the moment to centre the chart on (the start of an incident)', () => {

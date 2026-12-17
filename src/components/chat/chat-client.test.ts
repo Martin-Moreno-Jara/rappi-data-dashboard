@@ -37,27 +37,34 @@ describe('ask', () => {
   it('posts the conversation and returns the answer', async () => {
     const answer = { text: 'Hola', provider: 'gemini', model: 'm', trace: [] }
     const fetchMock = reply(200, answer)
-    await expect(ask([user('Hola')], fetchMock)).resolves.toEqual(answer)
+    await expect(ask([user('Hola')], { fetchImpl: fetchMock })).resolves.toEqual(answer)
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
     expect(url).toBe('/api/chat')
     expect(init.method).toBe('POST')
-    expect(JSON.parse(init.body as string)).toEqual({ messages: [{ role: 'user', content: 'Hola' }] })
+    expect(JSON.parse(init.body as string)).toEqual({ messages: [{ role: 'user', content: 'Hola' }], timeFormat: '24h' })
+  })
+
+  it('sends the time format the person chose', async () => {
+    const fetchMock = reply(200, { text: 'ok', provider: 'gemini', model: 'm', trace: [] })
+    await ask([user('Hola')], { timeFormat: '12h', fetchImpl: fetchMock })
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(JSON.parse(init.body as string).timeFormat).toBe('12h')
   })
 
   it("shows the server's message when it says why it failed", async () => {
-    await expect(ask([user('Hola')], reply(503, { error: 'El asistente no está disponible.' }))).rejects.toThrow('El asistente no está disponible.')
+    await expect(ask([user('Hola')], { fetchImpl: reply(503, { error: 'El asistente no está disponible.' }) })).rejects.toThrow('El asistente no está disponible.')
   })
 
   it('explains a lost connection', async () => {
     const offline = vi.fn(async () => {
       throw new TypeError('Failed to fetch')
     })
-    await expect(ask([user('Hola')], offline)).rejects.toThrow(/conectar/i)
+    await expect(ask([user('Hola')], { fetchImpl: offline })).rejects.toThrow(/conectar/i)
   })
 
   it('does not show raw server output when the error is not in the expected shape', async () => {
     const html = vi.fn(async () => new Response('<html>Bad gateway</html>', { status: 502 }))
-    await expect(ask([user('Hola')], html)).rejects.toThrow('El asistente no respondió como se esperaba. Intenta de nuevo.')
+    await expect(ask([user('Hola')], { fetchImpl: html })).rejects.toThrow('El asistente no respondió como se esperaba. Intenta de nuevo.')
   })
 })
 

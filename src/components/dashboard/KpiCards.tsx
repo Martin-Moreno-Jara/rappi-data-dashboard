@@ -5,6 +5,7 @@ import { getDataset } from '@/lib/data/dataset'
 import { getKpis } from '@/lib/data/insights'
 import { dayRange } from '@/lib/data/time'
 import { formatAbbrev, formatBogota, formatPct } from '@/lib/format'
+import { useTimeFormat } from '@/lib/time-format-store'
 import { useDashboard } from './DashboardProvider'
 
 /** Remounts when the text changes, so the new value plays a short entrance. */
@@ -30,6 +31,7 @@ function Card({ label, value, note }: { label: string; value: string; note: Reac
 
 export function KpiCards() {
   const { state } = useDashboard()
+  const [timeFormat] = useTimeFormat()
   const kpis = useMemo(
     () => getKpis(getDataset(), { ...dayRange(state.from, state.to), hourFrom: state.hourFrom, hourTo: state.hourTo }),
     [state.from, state.to, state.hourFrom, state.hourTo],
@@ -45,7 +47,7 @@ export function KpiCards() {
         </p>
         <p className="mt-3 max-w-64 text-sm text-white/90">
           {maxPeak
-            ? `tiendas visibles el ${formatBogota(maxPeak.at, 'date')} a las ${formatBogota(maxPeak.at, 'time')}`
+            ? `tiendas visibles el ${formatBogota(maxPeak.at, 'date')} a las ${formatBogota(maxPeak.at, 'time', timeFormat)}`
             : 'sin datos en este rango'}
         </p>
       </article>

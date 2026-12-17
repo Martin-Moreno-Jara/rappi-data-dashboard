@@ -5,11 +5,13 @@ import { getDataset } from '@/lib/data/dataset'
 import { incidentsInWindow } from '@/lib/data/insights'
 import { dayRange } from '@/lib/data/time'
 import { formatAbbrev, formatBogota } from '@/lib/format'
+import { useTimeFormat } from '@/lib/time-format-store'
 import { useDashboard } from './DashboardProvider'
 import { incidentWindow, recoveryText } from './incident-view'
 
 export function IncidentsList() {
   const { state, dispatch } = useDashboard()
+  const [timeFormat] = useTimeFormat()
   const incidents = useMemo(
     () => incidentsInWindow(getDataset(), { ...dayRange(state.from, state.to), hourFrom: state.hourFrom, hourTo: state.hourTo }),
     [state.from, state.to, state.hourFrom, state.hourTo],
@@ -40,11 +42,11 @@ export function IncidentsList() {
                   </span>
                   <span className="flex flex-col gap-0.5">
                     <span className="font-semibold">
-                      {formatBogota(incident.start, 'date')} {formatBogota(incident.start, 'time')}
+                      {formatBogota(incident.start, 'datetime', timeFormat)}
                     </span>
                     <span className="text-sm text-slate">
                       De {formatAbbrev(incident.valueBefore)} a {formatAbbrev(incident.min)} tiendas, mínimo a las{' '}
-                      {formatBogota(incident.minAt, 'time')}
+                      {formatBogota(incident.minAt, 'time', timeFormat)}
                     </span>
                     <span className="text-sm">{recoveryText(incident)}</span>
                   </span>

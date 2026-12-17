@@ -95,7 +95,7 @@ describe('buildBarOption: zoom', () => {
   })
 
   it('opens centred on a requested bar instead of the highest one', () => {
-    const w = zoom(buildBarOption(hourly, 'peak', VISIBLE_BARS, 50))!
+    const w = zoom(buildBarOption(hourly, 'peak', { centreOn: 50 }))!
     expect(w[0].startValue).toBe(50 - VISIBLE_BARS / 2)
     expect(w[1].startValue).toBe(50 - VISIBLE_BARS / 2)
   })
@@ -108,11 +108,11 @@ describe('buildBarOption: zoom', () => {
   })
 
   it('shows fewer bars at once when asked (narrow screens)', () => {
-    const w = zoom(buildBarOption(hourly, 'peak', VISIBLE_BARS_COMPACT))!
+    const w = zoom(buildBarOption(hourly, 'peak', { visible: VISIBLE_BARS_COMPACT }))!
     expect(w[0].endValue - w[0].startValue).toBe(VISIBLE_BARS_COMPACT - 1)
     const oneDay = series({ ...dayRangeOf(5), granularity: '1h' }) // 24 bars
     expect(zoom(buildBarOption(oneDay, 'peak'))).toBeUndefined()
-    expect(zoom(buildBarOption(oneDay, 'peak', VISIBLE_BARS_COMPACT))).toBeDefined()
+    expect(zoom(buildBarOption(oneDay, 'peak', { visible: VISIBLE_BARS_COMPACT }))).toBeDefined()
   })
 
   it('ignores empty buckets when looking for the highest bar', () => {
@@ -151,6 +151,34 @@ describe('windowLabel', () => {
     const start = Date.parse('2026-02-01T06:59:40-05:00')
     const readings = series({ start, end: start + 30_000, granularity: '10s' })
     expect(windowLabel(readings, 0, 2)).toBe('1 feb 06:59:40 a 1 feb 07:00:00')
+  })
+})
+
+describe('12-hour time format', () => {
+  const day5 = series({ ...dayRangeOf(5), granularity: '1h' })
+
+  it('labels the axis with am and pm, with the date on the first bar of a day', () => {
+    const l = labels(buildBarOption(day5, 'peak', { timeFormat: '12h' }))
+    expect(l[0]).toBe('12:00 am\n5 feb')
+    expect(l[1]).toBe('1:00 am')
+    expect(l[16]).toBe('4:00 pm')
+  })
+
+  it('writes the tooltip times in 12-hour', () => {
+    const feb5 = series()[4]
+    const html = tooltipHtml(feb5, 'peak', '12h')
+    expect(html).toContain('4:01 pm')
+    expect(html).not.toContain('16:01')
+    const hour = day5[16] // 16:00-17:00
+    expect(tooltipHtml(hour, 'peak', '12h')).toContain('5 feb 4:00 pm–5:00 pm')
+  })
+
+  it('writes the visible window in 12-hour', () => {
+    expect(windowLabel(series({ granularity: '1h' }), 0, 35, '12h')).toBe('1 feb 12:00 am a 2 feb 11:00 am')
+  })
+
+  it('keeps 24-hour as the default', () => {
+    expect(labels(buildBarOption(day5, 'peak'))[16]).toBe('16:00')
   })
 })
 

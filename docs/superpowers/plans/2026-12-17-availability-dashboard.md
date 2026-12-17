@@ -363,6 +363,78 @@ Use the latest stable versions at install time. Before writing chat code, check 
 - [ ] **Step 3:** Add the button, which dispatches `focus`. Verify in the browser.
 - [ ] **Step 4:** Report and ask authorization. Commit only on a yes: `feat: open chatbot answers in the chart`.
 
+### Task 10b (optional): Light / dark theme toggle
+
+Frontend task: use Playwright and the frontend-design skill. Not started; decided after the first deployment test.
+
+**Files:**
+- Create: `src/components/ThemeToggle.tsx`, `src/lib/theme.ts`
+- Modify: `src/app/globals.css` (a dark value for every colour token), `src/app/layout.tsx` (a small inline script that sets the theme before the first paint, so there is no flash), `src/components/dashboard/chart-theme.ts` and the two option builders (the ECharts colours are hard-coded hex values today), `src/components/dashboard/DashboardShell.tsx` (place the toggle in the header, next to the Asistente button)
+- Test: `src/lib/theme.test.ts`
+
+**Decisions to confirm before starting:**
+- A two-state toggle (light / dark). The first visit follows the system setting; once the person picks one, that choice is remembered in `localStorage` (wrapped in try/catch).
+- The hatched "no data" and "incomplete" patterns, the heatmap scale and the coral accents each need a dark variant that keeps the same meaning.
+
+**Interfaces:**
+- Produces (`theme.ts`): `type Theme = 'light' | 'dark'`; `palette(theme: Theme)` returning the colours the charts use (ink, slate, line, canvas, surface, coral, coral deep, heat scale); `contrast(foreground: string, background: string): number` (WCAG ratio).
+
+- [ ] **Step 1: Write the failing test.** Every text/background pair in `palette('light')` and `palette('dark')` has `contrast(...) >= 4.5` (3 for large text), the two palettes use different surfaces, and `palette` returns a complete object for both themes.
+- [ ] **Step 2:** Run `npm test`. Expected: FAIL. Implement the palette and tokens, then run again. Expected: PASS.
+- [ ] **Step 3:** Wire the toggle and make the ECharts options take the palette. A theme change must repaint the three charts without losing the drill-down or the zoom window.
+- [ ] **Step 4:** Verify in the browser: both themes on desktop and mobile, no flash on reload with a dark preference (`emulateMedia`), keyboard focus visible in both, the toggle has an accessible name, and every view (KPIs, bars, heatmap, incidents, chat) is legible.
+- [ ] **Step 5:** Report and ask authorization. Commit only on a yes: `feat: light and dark theme`.
+
+### Task 10c (optional): 12-hour / 24-hour time format
+
+Frontend task: use Playwright and the frontend-design skill. Not started; decided after the first deployment test.
+
+**Files:**
+- Create: `src/components/dashboard/TimeFormatContext.tsx` (a small context holding the preference)
+- Modify: `src/lib/format.ts` (a `format` argument on `formatBogota`), `src/components/dashboard/chart-options.ts` and `heatmap-options.ts` (axis labels, tooltips, window label), `Filters.tsx` (the hour selects and the new pill), `KpiCards.tsx`, `IncidentsList.tsx`, `incident-view.ts`, `src/lib/chat/system-prompt.ts` and `src/app/api/chat/route.ts` (so the assistant also writes times in the chosen format)
+- Test: `src/lib/format.test.ts` (extend), `src/components/dashboard/chart-options.test.ts` (extend)
+
+**Decisions to confirm before starting:**
+- It is a display preference, not a data filter: changing it must **not** clear the drill-down trail or the zoom window, so it does not go through the `setFilters` action.
+- It sits in the filter row as one more pill ("Formato de hora": 24 h / 12 h) and is remembered in `localStorage`.
+- 12-hour times are written `4:01 pm` and `12:00 am`. The "until 24:00" option of the hour filter needs a clear name in 12-hour mode (`Fin del día`), because it would otherwise look the same as the start.
+- The chatbot receives the preference with each request and is told to write times that way; the tool results keep their 24-hour `YYYY-MM-DD HH:MM:SS` stamps.
+
+**Interfaces:**
+- Produces: `type TimeFormat = '24h' | '12h'`; `formatBogota(ms, style, format: TimeFormat = '24h')`; `formatHour(hour: number, format: TimeFormat): string` for the hour selects and the heatmap columns.
+
+- [ ] **Step 1: Write the failing tests.** In 12-hour format: 00:00 is `12:00 am`, 12:00 is `12:00 pm`, 16:01:10 is `4:01 pm` (`4:01:10 pm` with seconds), 23:59 is `11:59 pm`, and `formatHour(24, '12h')` is `Fin del día`. In 24-hour format nothing changes. The bar chart axis labels and the window label follow the format.
+- [ ] **Step 2:** Run `npm test`. Expected: FAIL. Implement, then run again. Expected: PASS.
+- [ ] **Step 3:** Add the context and the pill, pass the format to every place that shows a time, and add it to the chat request.
+- [ ] **Step 4:** Verify in the browser: switch to 12 hours and check the filters, KPI cards, bar axis and tooltips, heatmap columns, incident list and a chatbot answer; the drill-down and zoom stay where they were; the choice survives a reload.
+- [ ] **Step 5:** Report and ask authorization. Commit only on a yes: `feat: 12-hour and 24-hour time format`.
+
+### Task 10d (optional): The question box wraps long text
+
+Frontend task: use Playwright and the frontend-design skill. Not started.
+
+Today the question box is a single-line `<input>`: a long question scrolls sideways and the start of it disappears. (The bubble that shows a question after it is sent already wraps; this task is about the box where it is typed.)
+
+**Files:**
+- Modify: `src/components/chat/ChatPanel.tsx` (swap the `<input>` for a `<textarea>` that grows with its content)
+- Create: `src/components/chat/keys.ts` (the pure rule for which key press sends)
+- Test: `src/components/chat/keys.test.ts`
+
+**Decisions to confirm before starting:**
+- Enter sends and Shift+Enter adds a new line, as in most chats.
+- The box grows up to about 6 lines and then scrolls inside itself, so it never pushes the conversation off the screen. After sending it goes back to one line.
+- With more than one line the pill shape becomes a rounded rectangle (a full pill looks wrong on a tall box), and the send button stays aligned with the last line.
+- The 1,000-character limit stays.
+
+**Interfaces:**
+- Produces (`keys.ts`): `isSendKey(event: { key: string; shiftKey: boolean; isComposing: boolean }): boolean`.
+
+- [ ] **Step 1: Write the failing test.** `isSendKey` is true for a plain Enter; false for Shift+Enter; false for any other key; false while an input method is composing text (so Enter that confirms an accented character or a composed word does not send the message).
+- [ ] **Step 2:** Run `npm test`. Expected: FAIL. Implement `isSendKey`, then run again. Expected: PASS.
+- [ ] **Step 3:** Replace the input with the growing textarea: wrap long lines, auto-grow to the cap, reset after sending, keep the accessible name "Escribe tu pregunta", and keep the focus behaviour when the panel opens.
+- [ ] **Step 4:** Verify in the browser: a long question wraps onto several lines instead of scrolling sideways; the box stops growing at the cap and scrolls inside; Shift+Enter adds a line and Enter sends; the box shrinks back after sending; it also works at mobile width and with a pasted multi-line text.
+- [ ] **Step 5:** Report and ask authorization. Commit only on a yes: `feat: question box wraps long text`.
+
 ### Task 11: Deploy and finish the README
 
 **Files:**

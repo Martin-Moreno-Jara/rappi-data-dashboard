@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useTimeFormat } from '@/lib/time-format-store'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { ask, SUGGESTIONS, type ChatMessage } from './chat-client'
 import { MessageBubble } from './MessageBubble'
@@ -13,6 +14,7 @@ export function ChatPanel({ open }: { open: boolean }) {
   const end = useRef<HTMLDivElement>(null)
   const turn = useRef(0) // an answer that arrives after "Nueva conversación" belongs to the old one
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
+  const [timeFormat] = useTimeFormat()
 
   useEffect(() => {
     if (open) input.current?.focus({ preventScroll: true })
@@ -31,7 +33,7 @@ export function ChatPanel({ open }: { open: boolean }) {
     setDraft('')
     setPending(true)
     try {
-      const reply = await ask(conversation)
+      const reply = await ask(conversation, { timeFormat })
       if (turn.current !== mine) return
       setMessages([...conversation, { role: 'assistant', content: reply.text, answer: { provider: reply.provider, model: reply.model, trace: reply.trace } }])
     } catch (error) {

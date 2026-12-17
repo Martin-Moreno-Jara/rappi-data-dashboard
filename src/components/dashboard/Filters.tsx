@@ -4,7 +4,8 @@ import type { ReactNode } from 'react'
 import { FIRST_DAY, LAST_DAY } from '@/lib/data/dataset'
 import { bogotaMs, bogotaParts, DAY_MS } from '@/lib/data/time'
 import type { Granularity, Metric } from '@/lib/data/types'
-import { formatBogota } from '@/lib/format'
+import { formatBogota, formatHour, type TimeFormat } from '@/lib/format'
+import { useTimeFormat } from '@/lib/time-format-store'
 import { useDashboard } from './DashboardProvider'
 import type { Filters as FilterValues } from './state'
 
@@ -13,7 +14,6 @@ const DAYS = Array.from({ length: (bogotaMs(LAST_DAY) - bogotaMs(FIRST_DAY)) / D
 )
 
 const HOURS = Array.from({ length: 25 }, (_, h) => h)
-const hourLabel = (h: number) => `${String(h).padStart(2, '0')}:00`
 
 const GRANULARITIES: { value: Granularity; label: string }[] = [
   { value: '10s', label: '10 segundos' },
@@ -70,11 +70,12 @@ function Pill({
 
 export function Filters() {
   const { state, dispatch } = useDashboard()
+  const [timeFormat, setTimeFormat] = useTimeFormat()
   const set = (patch: Partial<FilterValues>) => dispatch({ type: 'setFilters', patch })
   const multiDay = state.from !== state.to
 
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+    <div className="grid grid-cols-2 gap-3 sm:[grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr))]">
       <Pill label="Desde el día" value={state.from} onChange={(from) => set({ from })}>
         {DAYS.map((d) => (
           <option key={d} value={d} disabled={d > state.to}>
@@ -92,14 +93,14 @@ export function Filters() {
       <Pill label="Desde la hora" value={String(state.hourFrom)} onChange={(h) => set({ hourFrom: Number(h) })}>
         {HOURS.slice(0, 24).map((h) => (
           <option key={h} value={h} disabled={h >= state.hourTo}>
-            {hourLabel(h)}
+            {formatHour(h, timeFormat)}
           </option>
         ))}
       </Pill>
       <Pill label="Hasta la hora" value={String(state.hourTo)} onChange={(h) => set({ hourTo: Number(h) })}>
         {HOURS.slice(1).map((h) => (
           <option key={h} value={h} disabled={h <= state.hourFrom}>
-            {hourLabel(h)}
+            {formatHour(h, timeFormat)}
           </option>
         ))}
       </Pill>
@@ -109,6 +110,10 @@ export function Filters() {
             {g.label}
           </option>
         ))}
+      </Pill>
+      <Pill label="Formato de hora" value={timeFormat} onChange={(f) => setTimeFormat(f as TimeFormat)}>
+        <option value="24h">24 horas</option>
+        <option value="12h">12 horas</option>
       </Pill>
       <Pill label="Parámetro" value={state.metric} onChange={(m) => set({ metric: m as Metric })}>
         {METRICS.map((m) => (

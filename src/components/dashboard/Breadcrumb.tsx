@@ -1,14 +1,17 @@
 'use client'
 
 import { FIRST_DAY, LAST_DAY } from '@/lib/data/dataset'
+import { useTimeFormat } from '@/lib/time-format-store'
 import { useDashboard } from './DashboardProvider'
+import { crumbLabel } from './state'
 
 export function Breadcrumb() {
   const { state, dispatch } = useDashboard()
+  const [timeFormat] = useTimeFormat()
   const fullRange = state.from === FIRST_DAY && state.to === LAST_DAY
   const steps = [
     { label: fullRange ? 'Todos los días' : 'Días elegidos', keep: 0 },
-    ...state.trail.map((crumb, i) => ({ label: crumb.label, keep: i + 1 })),
+    ...state.trail.map((crumb, i) => ({ label: crumbLabel(crumb, timeFormat), keep: i + 1 })),
   ]
 
   return (

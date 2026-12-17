@@ -1,6 +1,7 @@
 import { generateText, isStepCount } from 'ai'
 import type { ProviderEntry, ProviderName } from './providers'
-import { SYSTEM_PROMPT } from './system-prompt'
+import type { TimeFormat } from '@/lib/format'
+import { systemPrompt } from './system-prompt'
 import { dataTools } from './tools'
 
 const MAX_STEPS = 6
@@ -30,15 +31,20 @@ const describe = (error: unknown) => (error instanceof Error ? error.message : S
 
 const shorten = (json: string) => (json.length > TRACE_RESULT_LIMIT ? `${json.slice(0, TRACE_RESULT_LIMIT)}…` : json)
 
-/**
- * Answers with the first provider that works. A provider that errors, times out or says nothing is
- * skipped; `onFailure` hears about each one, so a failure the fallback hides can still be logged.
- */
+export interface AnswerOptions {
+  /** For a provider that does not set its own limit. */
+  timeoutMs?: number
+  /** Hears about each provider that failed, so a failure the fallback hides can still be logged. */
+  onFailure?: (provider: ProviderName, message: string) => void
+  /** How the person reads times of day. */
+  timeFormat?: TimeFormat
+}
+
+/** Answers with the first provider that works. A provider that errors, times out or says nothing is skipped. */
 export async function answer(
   messages: { role: 'user' | 'assistant'; content: string }[],
   chain: ProviderEntry[],
-  timeoutMs = 15_000, // for a provider that does not set its own
-  onFailure?: (provider: ProviderName, message: string) => void,
+  { timeoutMs = 15_000, onFailure, timeFormat = '24h' }: AnswerOptions = {},
 ): Promise<ChatAnswer> {
   const errors: { provider: string; message: string }[] = []
 
@@ -46,7 +52,7 @@ export async function answer(
     try {
       const result = await generateText({
         model: provider.model,
-        instructions: SYSTEM_PROMPT,
+        instructions: systemPrompt(timeFormat),
         messages,
         tools: dataTools,
         stopWhen: isStepCount(MAX_STEPS),

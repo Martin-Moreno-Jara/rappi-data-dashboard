@@ -26,13 +26,39 @@ export function formatPct(fraction: number | null): string {
   return fraction === null ? '–' : `${(fraction * 100).toFixed(1)}%`
 }
 
-/** "5 feb", "16:01", "16:01:10" or "5 feb 16:01", always in Bogota time. */
-export function formatBogota(ms: number, style: 'date' | 'time' | 'timeSec' | 'datetime'): string {
+export type TimeFormat = '24h' | '12h'
+
+const two = (n: number) => String(n).padStart(2, '0')
+const hour12 = (hour: number) => hour % 12 || 12 // 0 -> 12, 13 -> 1
+const meridiem = (hour: number) => (hour < 12 ? 'am' : 'pm')
+
+function clock(p: { hour: number; minute: number; second: number }, seconds: boolean, format: TimeFormat): string {
+  const rest = `${two(p.minute)}${seconds ? `:${two(p.second)}` : ''}`
+  return format === '24h' ? `${two(p.hour)}:${rest}` : `${hour12(p.hour)}:${rest} ${meridiem(p.hour)}`
+}
+
+/** "5 feb", "16:01" ("4:01 pm" in 12-hour), "16:01:10" or "5 feb 16:01", always in Bogota time. */
+export function formatBogota(
+  ms: number,
+  style: 'date' | 'time' | 'timeSec' | 'datetime',
+  format: TimeFormat = '24h',
+): string {
   const p = bogotaParts(ms)
   const date = `${Number(p.date.slice(8))} ${MONTHS[Number(p.date.slice(5, 7)) - 1]}`
-  const time = `${String(p.hour).padStart(2, '0')}:${String(p.minute).padStart(2, '0')}`
   if (style === 'date') return date
-  if (style === 'time') return time
-  if (style === 'timeSec') return `${time}:${String(p.second).padStart(2, '0')}`
-  return `${date} ${time}`
+  if (style === 'time') return clock(p, false, format)
+  if (style === 'timeSec') return clock(p, true, format)
+  return `${date} ${clock(p, false, format)}`
+}
+
+/** An hour on the hour, for the hour selects. 24 is the end of the day, which 12-hour time has to name. */
+export function formatHour(hour: number, format: TimeFormat): string {
+  if (format === '24h') return `${two(hour)}:00`
+  if (hour === 24) return 'Fin del día'
+  return `${hour12(hour)}:00 ${meridiem(hour)}`
+}
+
+/** The same, as short as it can be (the heatmap columns are narrow). */
+export function formatHourShort(hour: number, format: TimeFormat): string {
+  return format === '24h' ? two(hour) : `${hour12(hour)}${meridiem(hour)}`
 }

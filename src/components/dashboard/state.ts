@@ -1,11 +1,12 @@
-import { formatBogota } from '@/lib/format'
+import { formatBogota, type TimeFormat } from '@/lib/format'
 import type { Bucket, SeriesQuery } from '@/lib/data/series'
 import { dayRange, nextGranularity } from '@/lib/data/time'
 import type { Granularity, Metric } from '@/lib/data/types'
 
 /** One drill-down step: the window the chart is showing and how finely. */
 export interface Crumb {
-  label: string
+  /** How its name is written. The text itself is made when it is drawn, so the time format can change. */
+  labelStyle: 'date' | 'time' | 'datetime'
   start: number
   end: number
   granularity: Granularity
@@ -31,6 +32,8 @@ export type Action =
   /** Go back: `index` is the number of drill-down steps to keep (0 = all the way up). */
   | { type: 'crumb'; index: number }
   | { type: 'focus'; start: number; end: number; granularity: Granularity; anchor?: number }
+
+export const crumbLabel = (crumb: Crumb, format: TimeFormat): string => formatBogota(crumb.start, crumb.labelStyle, format)
 
 export const initialState: ViewState = {
   from: '2026-02-01',
@@ -67,8 +70,8 @@ export function reducer(s: ViewState, a: Action): ViewState {
       const q = activeQuery(s)
       const granularity = nextGranularity(q.granularity)
       if (!granularity) return s
-      const label = formatBogota(a.bucket.start, q.granularity === '1d' ? 'date' : 'time')
-      return { ...s, trail: [...s.trail, { label, start: a.bucket.start, end: a.bucket.end, granularity }] }
+      const labelStyle = q.granularity === '1d' ? 'date' : 'time'
+      return { ...s, trail: [...s.trail, { labelStyle, start: a.bucket.start, end: a.bucket.end, granularity }] }
     }
     case 'crumb':
       return { ...s, trail: s.trail.slice(0, a.index) }
@@ -76,7 +79,7 @@ export function reducer(s: ViewState, a: Action): ViewState {
       return {
         ...s,
         trail: [
-          { label: formatBogota(a.start, 'datetime'), start: a.start, end: a.end, granularity: a.granularity, anchor: a.anchor },
+          { labelStyle: 'datetime', start: a.start, end: a.end, granularity: a.granularity, anchor: a.anchor },
         ],
       }
   }
