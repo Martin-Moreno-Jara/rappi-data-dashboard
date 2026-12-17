@@ -40,7 +40,7 @@ Use the latest stable versions at install time. Before writing chat code, check 
 - **Provider order:** Gemini → Anthropic → OpenAI → Ollama. A provider is skipped if its env var is missing. Per-attempt timeout is 15 s, and the route's `maxDuration` is 60.
 - **Env vars:**
   - `GOOGLE_GENERATIVE_AI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OLLAMA_BASE_URL`;
-  - model overrides `GEMINI_MODEL` (default `gemini-2.5-flash`), `ANTHROPIC_MODEL` (`claude-haiku-5-5`), `OPENAI_MODEL` (`gpt-5-mini`; confirm it exists at implementation time) and `OLLAMA_MODEL` (`qwen2.5:7b`).
+  - model overrides `GEMINI_MODEL` (default `gemini-3.5-flash-lite`; `gemini-2.5-flash` is no longer available to new accounts), `ANTHROPIC_MODEL` (`claude-haiku-5-5`), `OPENAI_MODEL` (`gpt-5-mini`; confirm it exists at implementation time) and `OLLAMA_MODEL` (`qwen2.5:7b`).
 - **Language:** UI copy is in Spanish (Claude's call). The README is in English.
 - **Git:** do not commit `context/*.pdf` or `context/**/*.zip`. CSVs and the generated JSON are committed.
 
@@ -344,7 +344,7 @@ Use the latest stable versions at install time. Before writing chat code, check 
   - Suggestion buttons are shown while the conversation is empty.
   - A "Pensando…" indicator.
   - On error, the 503 message is shown as an assistant bubble.
-  - Under each answer, a collapsed `<details>` labeled "Cómo lo calculé", listing each trace step (tool, args, result) and a footer like "Respondido por gemini · gemini-2.5-flash · 2 consultas".
+  - Under each answer, a collapsed `<details>` labeled "Cómo lo calculé", listing each trace step (tool, args, result) and a footer like "Respondido por gemini · gemini-3.5-flash-lite · 2 consultas".
   - Answers are rendered as plain text with line breaks (no markdown library).
 - [ ] **Step 2:** In the browser, verify each suggestion produces an answer with a trace, and that the panel opens and closes on desktop and is full-screen on mobile width. Then stop the dev server with no keys configured and confirm the 503 message renders.
 - [ ] **Step 3:** Report and ask authorization. Commit only on a yes: `feat: chat panel with suggestions and calculation trace`.
