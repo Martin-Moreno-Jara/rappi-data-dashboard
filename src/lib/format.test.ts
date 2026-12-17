@@ -26,6 +26,7 @@ describe('formatBogota', () => {
   it('formats date, time and both in Bogota time', () => {
     expect(formatBogota(ms, 'date')).toBe('5 feb')
     expect(formatBogota(ms, 'time')).toBe('16:01')
+    expect(formatBogota(ms, 'timeSec')).toBe('16:01:10')
     expect(formatBogota(ms, 'datetime')).toBe('5 feb 16:01')
   })
   it('uses Bogota time even when UTC is already the next day', () => {

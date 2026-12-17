@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { DashboardProvider } from './DashboardProvider'
 import { Filters } from './Filters'
 import { KpiCards } from './KpiCards'
+import { MainChart } from './MainChart'
 
 function Placeholder({ title, className }: { title: string; className?: string }) {
   return (
@@ -57,7 +58,7 @@ export function DashboardShell() {
 
         <main className="mx-auto max-w-7xl space-y-4 px-4 pb-12 pt-2 sm:px-6 lg:px-8">
           <KpiCards />
-          <Placeholder title="Disponibilidad por intervalo" className="min-h-96" />
+          <MainChart />
           <div className="grid gap-4 lg:grid-cols-2">
             <Placeholder title="Mapa de calor por día y hora" className="min-h-72" />
             <Placeholder title="Incidentes" className="min-h-72" />
