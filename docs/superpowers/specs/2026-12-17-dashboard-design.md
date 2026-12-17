@@ -145,7 +145,7 @@ Preguntas ajenas a los datos se rechazan con amabilidad. Responde en el idioma d
 
 ### Cadena de proveedores (decidida por el usuario)
 
-- **Orden:** Gemini → Anthropic → OpenAI → Ollama.
+- **Orden:** Anthropic (Claude) → Gemini → OpenAI → Ollama.
 - **Claves:** cada proveedor se activa solo si su clave o URL está en variables de entorno; si no, se salta.
 - **Cuándo se pasa al siguiente:** si el proveedor actual falla (error, rate limit o timeout de ~15 s) antes de empezar a responder.
 - **Modelos configurables por variable de entorno.** Defaults: `gemini-3.5-flash-lite` (`gemini-2.5-flash` ya no está disponible para cuentas nuevas), `claude-haiku-5-5`, un modelo pequeño de OpenAI, y un modelo de Ollama con soporte de herramientas (p. ej. `qwen2.5:7b`). *Los defaults concretos son decisión de Claude.*

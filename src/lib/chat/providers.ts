@@ -36,16 +36,16 @@ export function getProviderChain(env: Record<string, string | undefined>): Provi
   const value = (name: string) => env[name]?.trim() || undefined
   const chain: ProviderEntry[] = []
 
-  const googleKey = value('GOOGLE_GENERATIVE_AI_API_KEY')
-  if (googleKey) {
-    const modelId = value('GEMINI_MODEL') ?? 'gemini-3.5-flash-lite'
-    chain.push({ name: 'gemini', modelId, model: createGoogleGenerativeAI({ apiKey: googleKey })(modelId), timeoutMs: CLOUD_TIMEOUT_MS })
-  }
-
   const anthropicKey = value('ANTHROPIC_API_KEY')
   if (anthropicKey) {
     const modelId = value('ANTHROPIC_MODEL') ?? 'claude-haiku-5-5'
     chain.push({ name: 'anthropic', modelId, model: createAnthropic({ apiKey: anthropicKey })(modelId), timeoutMs: CLOUD_TIMEOUT_MS })
+  }
+
+  const googleKey = value('GOOGLE_GENERATIVE_AI_API_KEY')
+  if (googleKey) {
+    const modelId = value('GEMINI_MODEL') ?? 'gemini-3.5-flash-lite'
+    chain.push({ name: 'gemini', modelId, model: createGoogleGenerativeAI({ apiKey: googleKey })(modelId), timeoutMs: CLOUD_TIMEOUT_MS })
   }
 
   const openaiKey = value('OPENAI_API_KEY')

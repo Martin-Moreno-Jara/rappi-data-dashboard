@@ -11,8 +11,8 @@ describe('getProviderChain', () => {
     OLLAMA_BASE_URL: 'http://localhost:11434',
   }
 
-  it('tries Gemini, then Anthropic, then OpenAI, then Ollama', () => {
-    expect(names(all)).toEqual(['gemini', 'anthropic', 'openai', 'ollama'])
+  it('tries Anthropic (Claude), then Gemini, then OpenAI, then Ollama', () => {
+    expect(names(all)).toEqual(['anthropic', 'gemini', 'openai', 'ollama'])
   })
 
   it('skips providers without a key, keeping the order of the rest', () => {
@@ -41,7 +41,7 @@ describe('getProviderChain', () => {
   })
 
   it('skips Ollama when its address is not a valid URL', () => {
-    expect(names({ ...all, OLLAMA_BASE_URL: 'not a url' })).toEqual(['gemini', 'anthropic', 'openai'])
+    expect(names({ ...all, OLLAMA_BASE_URL: 'not a url' })).toEqual(['anthropic', 'gemini', 'openai'])
   })
 })
 

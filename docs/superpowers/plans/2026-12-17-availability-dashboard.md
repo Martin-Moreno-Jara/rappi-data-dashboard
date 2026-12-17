@@ -4,7 +4,7 @@
 >
 > **User rule:** after every task, stop, report what was done and verified, and **ask for authorization before committing and before starting the next task**.
 
-**Goal:** A single Next.js app that shows the store-availability history (bar chart with drill-down, heatmap, incidents, KPIs) plus a tool-calling chatbot with a Gemini → Anthropic → OpenAI → Ollama fallback chain, deployed on Vercel.
+**Goal:** A single Next.js app that shows the store-availability history (bar chart with drill-down, heatmap, incidents, KPIs) plus a tool-calling chatbot with an Anthropic (Claude) → Gemini → OpenAI → Ollama fallback chain, deployed on Vercel.
 
 **Architecture:**
 - A build script turns the 201 CSVs into one JSON array of 10-second slots.
@@ -37,7 +37,7 @@ Use the latest stable versions at install time. Before writing chat code, check 
   - that drop is ≤ (median 5-minute drop at the same slot-of-day on the *other* days, needing ≥ 3 of them) − 20 percentage points.
 - **Incident end:** the first reading after the minimum with a value ≥ 0.95 × the median value at that slot-of-day on the other days, or the first `null`, or the end of the data.
 - **Relapses:** a drop that starts before recovery belongs to the same incident, and the minimum is tracked over the whole incident.
-- **Provider order:** Gemini → Anthropic → OpenAI → Ollama. A provider is skipped if its env var is missing. Per-attempt timeout is 15 s, and the route's `maxDuration` is 60.
+- **Provider order:** Anthropic (Claude) → Gemini → OpenAI → Ollama. A provider is skipped if its env var is missing. Per-attempt timeout is 15 s, and the route's `maxDuration` is 60.
 - **Env vars:**
   - `GOOGLE_GENERATIVE_AI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OLLAMA_BASE_URL`;
   - model overrides `GEMINI_MODEL` (default `gemini-3.5-flash-lite`; `gemini-2.5-flash` is no longer available to new accounts), `ANTHROPIC_MODEL` (`claude-haiku-5-5`), `OPENAI_MODEL` (`gpt-5-mini`; confirm it exists at implementation time) and `OLLAMA_MODEL` (`qwen2.5:7b`).

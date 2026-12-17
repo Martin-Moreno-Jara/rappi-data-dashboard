@@ -114,7 +114,7 @@ The brief asks for a *semantic* chatbot. Here, the semantic part is the LLM unde
 
 ### Provider fallback chain
 
-**Gemini → Anthropic → OpenAI → Ollama.**
+**Anthropic (Claude) → Gemini → OpenAI → Ollama.**
 - A provider is only tried if its key or URL is configured.
 - The next one is used when the current one fails (error, rate limit, or timeout) before it starts answering.
 - Models are configurable through environment variables.
