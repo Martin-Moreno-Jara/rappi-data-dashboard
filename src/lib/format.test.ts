@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatAbbrev, formatBogota, formatPct } from './format'
+import { formatAbbrev, formatBogota, formatDuration, formatPct } from './format'
 
 describe('formatAbbrev', () => {
   it('abbreviates millions and thousands with one decimal', () => {
@@ -31,6 +31,20 @@ describe('formatBogota', () => {
   })
   it('uses Bogota time even when UTC is already the next day', () => {
     expect(formatBogota(Date.parse('2026-02-06T03:30:00Z'), 'datetime')).toBe('5 feb 22:30')
+  })
+})
+
+describe('formatDuration', () => {
+  const min = 60_000
+  it('uses minutes under an hour', () => {
+    expect(formatDuration(10 * min + 10_000)).toBe('10 min')
+  })
+  it('uses hours and minutes from an hour up', () => {
+    expect(formatDuration(81.5 * min)).toBe('1 h 22 min')
+    expect(formatDuration(120 * min)).toBe('2 h')
+  })
+  it('does not print 0 min for very short spans', () => {
+    expect(formatDuration(20_000)).toBe('menos de 1 min')
   })
 })
 

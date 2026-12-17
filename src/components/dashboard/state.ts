@@ -9,6 +9,8 @@ export interface Crumb {
   start: number
   end: number
   granularity: Granularity
+  /** A moment (epoch ms) the chart should open centred on, instead of on its highest bar. */
+  anchor?: number
 }
 
 export interface ViewState {
@@ -28,7 +30,7 @@ export type Action =
   | { type: 'drill'; bucket: Bucket }
   /** Go back: `index` is the number of drill-down steps to keep (0 = all the way up). */
   | { type: 'crumb'; index: number }
-  | { type: 'focus'; start: number; end: number; granularity: Granularity }
+  | { type: 'focus'; start: number; end: number; granularity: Granularity; anchor?: number }
 
 export const initialState: ViewState = {
   from: '2026-02-01',
@@ -73,7 +75,9 @@ export function reducer(s: ViewState, a: Action): ViewState {
     case 'focus':
       return {
         ...s,
-        trail: [{ label: formatBogota(a.start, 'datetime'), start: a.start, end: a.end, granularity: a.granularity }],
+        trail: [
+          { label: formatBogota(a.start, 'datetime'), start: a.start, end: a.end, granularity: a.granularity, anchor: a.anchor },
+        ],
       }
   }
 }

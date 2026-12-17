@@ -7,10 +7,11 @@ import type { ECharts } from 'echarts/core'
 import { LabelLayout } from 'echarts/features'
 import { CanvasRenderer } from 'echarts/renderers'
 import ReactEChartsCore from 'echarts-for-react/lib/core'
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { getDataset } from '@/lib/data/dataset'
 import { getSeries, type Bucket } from '@/lib/data/series'
 import type { Granularity, Metric } from '@/lib/data/types'
+import { useMediaQuery } from '@/lib/useMediaQuery'
 import { Breadcrumb } from './Breadcrumb'
 import { buildBarOption, initialWindow, VISIBLE_BARS, VISIBLE_BARS_COMPACT, windowLabel } from './chart-options'
 import { useDashboard } from './DashboardProvider'
@@ -34,18 +35,6 @@ const PER: Record<Granularity, string> = {
   '10s': 'cada 10 segundos',
 }
 
-function useMediaQuery(query: string) {
-  return useSyncExternalStore(
-    (onChange) => {
-      const list = window.matchMedia(query)
-      list.addEventListener('change', onChange)
-      return () => list.removeEventListener('change', onChange)
-    },
-    () => window.matchMedia(query).matches,
-    () => false,
-  )
-}
-
 export function MainChart() {
   const { state, dispatch } = useDashboard()
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
@@ -55,9 +44,15 @@ export function MainChart() {
 
   const query = useMemo(() => activeQuery(state), [state])
   const buckets = useMemo(() => getSeries(getDataset(), query), [query])
+  // A clicked incident asks the chart to open on the moment it began.
+  const anchor = state.trail.at(-1)?.anchor
+  const centreOn = useMemo(() => {
+    const i = anchor === undefined ? -1 : buckets.findIndex((b) => b.start <= anchor && anchor < b.end)
+    return i < 0 ? undefined : i
+  }, [anchor, buckets])
   const option = useMemo(
-    () => ({ ...buildBarOption(buckets, query.metric, visible), animation: !reducedMotion }),
-    [buckets, query.metric, visible, reducedMotion],
+    () => ({ ...buildBarOption(buckets, query.metric, visible, centreOn), animation: !reducedMotion }),
+    [buckets, query.metric, visible, centreOn, reducedMotion],
   )
 
   const leaf = query.granularity === '10s'
@@ -65,7 +60,10 @@ export function MainChart() {
   const subtitle = `${METRIC_LABEL[query.metric]} ${PER[query.granularity]}`
 
   // Which bars are on screen. A pan belongs to one set of buckets, so it is ignored once the data changes.
-  const initial = useMemo(() => (scrolls ? initialWindow(buckets, visible) : null), [buckets, scrolls, visible])
+  const initial = useMemo(
+    () => (scrolls ? initialWindow(buckets, visible, centreOn) : null),
+    [buckets, scrolls, visible, centreOn],
+  )
   const [panned, setPanned] = useState<{ of: Bucket[]; startValue: number; endValue: number } | null>(null)
   const shown = panned?.of === buckets ? panned : initial
 

@@ -3,20 +3,10 @@
 import { useState } from 'react'
 import { DashboardProvider } from './DashboardProvider'
 import { Filters } from './Filters'
+import { Heatmap } from './Heatmap'
+import { IncidentsList } from './IncidentsList'
 import { KpiCards } from './KpiCards'
 import { MainChart } from './MainChart'
-
-function Placeholder({ title, className }: { title: string; className?: string }) {
-  return (
-    <section
-      aria-label={title}
-      className={`flex flex-col rounded-[24px] border border-dashed border-line bg-white/60 p-6 ${className ?? ''}`}
-    >
-      <h2 className="text-lg font-semibold">{title}</h2>
-      <p className="mt-1 text-sm text-slate">Disponible pronto</p>
-    </section>
-  )
-}
 
 function ChatIcon() {
   return (
@@ -59,9 +49,9 @@ export function DashboardShell() {
         <main className="mx-auto max-w-7xl space-y-4 px-4 pb-12 pt-2 sm:px-6 lg:px-8">
           <KpiCards />
           <MainChart />
-          <div className="grid gap-4 lg:grid-cols-2">
-            <Placeholder title="Mapa de calor por día y hora" className="min-h-72" />
-            <Placeholder title="Incidentes" className="min-h-72" />
+          <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
+            <Heatmap />
+            <IncidentsList />
           </div>
         </main>
       </div>

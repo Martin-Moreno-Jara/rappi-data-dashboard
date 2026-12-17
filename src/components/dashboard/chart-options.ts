@@ -3,21 +3,22 @@ import type { Bucket } from '@/lib/data/series'
 import { bogotaParts, DAY_MS } from '@/lib/data/time'
 import type { Metric } from '@/lib/data/types'
 import { formatAbbrev, formatBogota, formatPct } from '@/lib/format'
+import {
+  CANVAS,
+  CORAL,
+  CORAL_DEEP,
+  INCOMPLETE_DECAL,
+  INK,
+  LINE,
+  NO_DATA_DECAL,
+  SLATE,
+  TOOLTIP_BASE,
+} from './chart-theme'
 
 /** Bars on screen at once; beyond this the chart scrolls. */
 export const VISIBLE_BARS = 36
 /** The same on narrow screens, where 36 bars would be hair-thin and their labels would overlap. */
 export const VISIBLE_BARS_COMPACT = 12
-
-const CORAL = '#ff441f'
-const CORAL_DEEP = '#d93514'
-const INK = '#1b1b22'
-const SLATE = '#6b6f7e'
-const LINE = '#ececf1'
-const CANVAS = '#f6f6f9'
-
-const NO_DATA_DECAL = { symbol: 'rect', dashArrayX: [1, 0], dashArrayY: [2, 4], rotation: -Math.PI / 4, color: '#c9cbd3' }
-const INCOMPLETE_DECAL = { symbol: 'rect', dashArrayX: [1, 0], dashArrayY: [2, 4], rotation: -Math.PI / 4, color: 'rgba(255,255,255,0.6)' }
 
 const spanOf = (b: Bucket) => b.end - b.start
 
@@ -67,18 +68,30 @@ export function windowLabel(buckets: Bucket[], start: number, end: number): stri
   return `${stamp(buckets[start])} a ${stamp(buckets[end])}`
 }
 
-/** The first window of `visible` bars, centred on the highest bar (where the interesting part is). */
-export function initialWindow(buckets: Bucket[], visible = VISIBLE_BARS): { startValue: number; endValue: number } {
+/**
+ * The first window of `visible` bars. It is centred on bar `centreOn` if given, otherwise on the
+ * highest bar (where the interesting part usually is).
+ */
+export function initialWindow(
+  buckets: Bucket[],
+  visible = VISIBLE_BARS,
+  centreOn?: number,
+): { startValue: number; endValue: number } {
   let highest = -1
   buckets.forEach((b, i) => {
     if (b.value !== null && (highest < 0 || b.value > buckets[highest].value!)) highest = i
   })
-  const centred = Math.max(highest, 0) - visible / 2
+  const centred = (centreOn ?? Math.max(highest, 0)) - visible / 2
   const startValue = Math.min(Math.max(centred, 0), buckets.length - visible)
   return { startValue, endValue: startValue + visible - 1 }
 }
 
-export function buildBarOption(buckets: Bucket[], metric: Metric, visible = VISIBLE_BARS): EChartsOption {
+export function buildBarOption(
+  buckets: Bucket[],
+  metric: Metric,
+  visible = VISIBLE_BARS,
+  centreOn?: number,
+): EChartsOption {
   // An empty bucket gets a short hatched bar so the gap is visible; 5% of the tallest bar.
   const tallest = buckets.reduce((m, b) => Math.max(m, Math.abs(b.value ?? 0)), 0)
   const placeholder = tallest > 0 ? tallest * 0.05 : 1
@@ -116,12 +129,7 @@ export function buildBarOption(buckets: Bucket[], metric: Metric, visible = VISI
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'shadow', shadowStyle: { color: 'rgba(255,68,31,0.06)' } },
-      backgroundColor: '#fff',
-      borderColor: LINE,
-      borderWidth: 1,
-      padding: [12, 14],
-      textStyle: { color: INK, fontSize: 13 },
-      extraCssText: 'border-radius:16px;box-shadow:0 12px 32px -12px rgba(27,27,34,.28);font-family:inherit;',
+      ...TOOLTIP_BASE,
       formatter: (params: unknown) => tooltipHtml(buckets[(params as { dataIndex: number }[])[0].dataIndex], metric),
     },
     xAxis: {
@@ -160,10 +168,10 @@ export function buildBarOption(buckets: Bucket[], metric: Metric, visible = VISI
     ...(scrolls && {
       dataZoom: [
         // Drag to pan; Ctrl + wheel zooms. The plain wheel keeps scrolling the page.
-        { type: 'inside', ...initialWindow(buckets, visible), zoomOnMouseWheel: 'ctrl', moveOnMouseMove: true },
+        { type: 'inside', ...initialWindow(buckets, visible, centreOn), zoomOnMouseWheel: 'ctrl', moveOnMouseMove: true },
         {
           type: 'slider',
-          ...initialWindow(buckets, visible),
+          ...initialWindow(buckets, visible, centreOn),
           height: 28,
           bottom: 10,
           showDetail: false,

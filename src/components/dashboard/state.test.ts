@@ -88,4 +88,12 @@ describe('focus (used by the heatmap and the incident list)', () => {
     expect(s.trail).toHaveLength(1)
     expect(s.trail[0].label).toBe('10 feb 15:15')
   })
+
+  it('can remember the moment to centre the chart on (the start of an incident)', () => {
+    const start = Date.parse('2026-02-10T15:15:00-05:00')
+    const anchor = Date.parse('2026-02-10T15:20:40-05:00')
+    const s = reducer(initialState, { type: 'focus', start, end: start + 3_600_000, granularity: '10s', anchor })
+    expect(s.trail[0].anchor).toBe(anchor)
+    expect(reducer(initialState, { type: 'focus', start, end: start + 3_600_000, granularity: '10s' }).trail[0].anchor).toBeUndefined()
+  })
 })

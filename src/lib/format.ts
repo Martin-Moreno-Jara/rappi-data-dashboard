@@ -12,6 +12,16 @@ export function formatAbbrev(n: number | null): string {
   return `${sign}${Math.round(a)}`
 }
 
+/** 614000 -> "10 min", 4890000 -> "1 h 22 min". */
+export function formatDuration(ms: number): string {
+  const minutes = Math.round(ms / 60_000)
+  if (minutes < 1) return 'menos de 1 min'
+  if (minutes < 60) return `${minutes} min`
+  const hours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`
+}
+
 export function formatPct(fraction: number | null): string {
   return fraction === null ? '–' : `${(fraction * 100).toFixed(1)}%`
 }

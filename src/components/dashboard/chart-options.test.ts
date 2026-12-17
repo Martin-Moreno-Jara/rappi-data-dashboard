@@ -94,6 +94,12 @@ describe('buildBarOption: zoom', () => {
     expect(w.ends[0]).toBe(100 - VISIBLE_BARS / 2 + VISIBLE_BARS - 1)
   })
 
+  it('opens centred on a requested bar instead of the highest one', () => {
+    const w = zoom(buildBarOption(hourly, 'peak', VISIBLE_BARS, 50))!
+    expect(w[0].startValue).toBe(50 - VISIBLE_BARS / 2)
+    expect(w[1].startValue).toBe(50 - VISIBLE_BARS / 2)
+  })
+
   it('does not run past either end when the highest bar is at an edge', () => {
     expect(windowOf(withHighestAt(0)).starts[0]).toBe(0)
     const last = windowOf(withHighestAt(263))
