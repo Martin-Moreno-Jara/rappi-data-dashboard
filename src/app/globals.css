@@ -3,6 +3,7 @@
 @theme {
   --color-coral: #ff441f; /* accents without text: focus, bars, selection */
   --color-coral-deep: #d93514; /* surfaces carrying white text (AA contrast) */
+  --color-coral-ink: #a82a10; /* coral for body text on the blush tint (AA contrast) */
   --color-blush: #fff1ed;
   --color-ink: #1b1b22;
   --color-slate: #6b6f7e;
@@ -25,9 +26,12 @@ body {
   font-family: var(--font-sans);
 }
 
-:focus-visible {
-  outline: 2px solid var(--color-coral);
-  outline-offset: 2px;
+/* In the base layer so a utility such as `outline-none` can replace it (e.g. fields that draw their own ring). */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-coral);
+    outline-offset: 2px;
+  }
 }
 
 /* A KPI value that just changed: a short rise so the eye catches the update. */

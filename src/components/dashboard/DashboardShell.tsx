@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { ChatPanel } from '@/components/chat/ChatPanel'
 import { DashboardProvider } from './DashboardProvider'
 import { Filters } from './Filters'
 import { Heatmap } from './Heatmap'
@@ -75,11 +76,7 @@ export function DashboardShell() {
             </svg>
           </button>
         </div>
-        <div className="p-6">
-          <p className="text-slate">
-            Pregunta por caídas, comparaciones entre días o patrones por hora. Disponible pronto.
-          </p>
-        </div>
+        <ChatPanel open={chatOpen} />
       </aside>
     </DashboardProvider>
   )
